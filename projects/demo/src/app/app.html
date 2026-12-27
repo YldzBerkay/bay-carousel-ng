@@ -11,7 +11,7 @@
   <main>
     <header>
       <h1>A carousel for Angular 21</h1>
-      <p class="lede">Standalone, built on signals, and nothing to install besides the package. Here are fourteen working examples with their code.</p>
+      <p class="lede">Standalone, built on signals, and nothing to install besides the package. Here are fifteen working examples with their code.</p>
       <div class="install">
         <code>{{ install }}</code>
         <demo-copy-button [value]="install" />
@@ -20,12 +20,35 @@
         <a href="https://github.com/YldzBerkay/bay-carousel-ng">GitHub</a>
         <a href="https://www.npmjs.com/package/bay-carousel-ng">npm</a>
         <a href="https://github.com/YldzBerkay/bay-carousel-ng/blob/main/projects/bay-carousel/README.md">Documentation</a>
+        <a href="https://buymeacoffee.com/yberkayarda">Buy me a coffee</a>
       </p>
     </header>
 
     <demo-example anchor="start" [heading]="examples.start.heading" [about]="examples.start.about" [code]="examples.start.code">
       <app-bay-carousel ariaLabel="Quick start" [contentHeight]="320">
         @for (place of places.start; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+    </demo-example>
+
+    <demo-example anchor="effects" [heading]="examples.effects.heading" [about]="examples.effects.about" [code]="effectCode()">
+      <div class="controls picker options" role="group" aria-label="Transition">
+        @for (option of effects; track option.value) {
+          <button type="button" class="action" [attr.aria-pressed]="effect() === option.value" (click)="effect.set(option.value)">
+            {{ option.name }}
+          </button>
+        }
+      </div>
+      <app-bay-carousel
+        mode="navigation"
+        ariaLabel="Transitions"
+        [effect]="effect()"
+        [loop]="true"
+        [simulateTouch]="true"
+        [contentHeight]="300"
+      >
+        @for (place of places.effects; track place.name) {
           <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
         }
       </app-bay-carousel>
@@ -193,11 +216,28 @@
       </app-bay-carousel>
     </demo-example>
 
-    <demo-example anchor="long" [heading]="examples.long.heading" [about]="examples.long.about" [code]="examples.long.code">
+    <demo-example anchor="long" [heading]="examples.long.heading" [about]="examples.long.about" [code]="longCode()">
+      <div class="controls picker">
+        <div class="options" role="group" aria-label="Edges">
+          @for (option of edges; track option.name) {
+            <button type="button" class="action" [attr.aria-pressed]="edge() === option" (click)="edge.set(option)">{{ option.name }}</button>
+          }
+        </div>
+        <div class="options" role="group" aria-label="Slides per view">
+          @for (count of [3, 4, 5]; track count) {
+            <button type="button" class="action" [attr.aria-pressed]="perView() === count" (click)="perView.set(count)">{{ count }}</button>
+          }
+        </div>
+      </div>
       <app-bay-carousel
         mode="navigation"
         ariaLabel="Long list"
-        [config]="longList"
+        [slidesPerView]="perView()"
+        [spaceBetween]="12"
+        [peek]="edge().peek"
+        [align]="edge().align"
+        [loop]="true"
+        [simulateTouch]="true"
         [visibleOnly]="true"
         [renderBuffer]="2"
         [contentHeight]="140"

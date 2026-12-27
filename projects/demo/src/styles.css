@@ -77,6 +77,12 @@ button.action:hover {
   border-color: var(--accent);
 }
 
+button.action[aria-pressed='true'] {
+  border-color: var(--control);
+  background: var(--control);
+  color: #fff;
+}
+
 button.action:active {
   transform: translateY(1px);
 }

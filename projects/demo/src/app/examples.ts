@@ -11,6 +11,13 @@ export const EXAMPLES = {
   }
 </app-bay-carousel>`,
   },
+  effects: {
+    heading: 'Transitions',
+    about: 'Pick one, then drag a slide or use the arrows. People who ask their device for less motion get the plain slide.',
+    code: `<app-bay-carousel effect="coverflow" [loop]="true" [simulateTouch]="true">
+  ...
+</app-bay-carousel>`,
+  },
   control: {
     heading: 'Arrows and control from code',
     about: 'The arrows come with mode="navigation". The buttons below call the same component through a template reference.',
@@ -137,8 +144,8 @@ readonly config: BayCarouselConfig = {
   },
   long: {
     heading: 'Long lists',
-    about: 'With visibleOnly, slides outside the view stay empty until they come close.',
-    code: `<app-bay-carousel mode="navigation" [slidesPerView]="4" [visibleOnly]="true" [renderBuffer]="2">
+    about: 'Let the slides at the edges stay half in view, and choose how many are full. With visibleOnly, slides outside the view stay empty until they come close.',
+    code: `<app-bay-carousel mode="navigation" [slidesPerView]="4" [spaceBetween]="12" [loop]="true" [visibleOnly]="true">
   ...
 </app-bay-carousel>`,
   },

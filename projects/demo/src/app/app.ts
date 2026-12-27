@@ -14,7 +14,9 @@ import {
   BayCarouselNextIconDirective,
   BayCarouselPrevIconDirective,
   BayCarouselSlideDirective,
+  type BayCarouselAlign,
   type BayCarouselConfig,
+  type BayCarouselEffect,
   type BayCarouselSwipeEvent,
 } from 'bay-carousel-ng';
 
@@ -77,11 +79,27 @@ export class App {
     },
   };
 
-  protected readonly longList: BayCarouselConfig = {
-    slidesPerView: 2,
-    spaceBetween: 12,
-    breakpoints: { 640: { slidesPerView: 4 } },
-  };
+  protected readonly effects: readonly { value: BayCarouselEffect; name: string }[] = [
+    { value: 'coverflow', name: 'Coverflow' },
+    { value: 'cards', name: 'Cards' },
+    { value: 'parallax', name: 'Parallax' },
+    { value: 'depth', name: 'Depth' },
+  ];
+  protected readonly effect = signal<BayCarouselEffect>('coverflow');
+  protected readonly effectCode = computed(() => EXAMPLES.effects.code.replace('coverflow', this.effect()));
+
+  protected readonly edges: readonly { name: string; peek: number; align: BayCarouselAlign }[] = [
+    { name: 'Half on both sides', peek: 0.5, align: 'center' },
+    { name: 'Half after the last', peek: 0.5, align: 'start' },
+    { name: 'Full slides', peek: 0, align: 'start' },
+  ];
+  protected readonly edge = signal(this.edges[0]);
+  protected readonly perView = signal(matchMedia('(min-width: 40rem)').matches ? 4 : 3);
+  protected readonly longCode = computed(() => {
+    const { peek, align } = this.edge();
+    const edge = peek ? ` [peek]="${peek}" align="${align}"` : '';
+    return EXAMPLES.long.code.replace('[slidesPerView]="4"', `[slidesPerView]="${this.perView()}"${edge}`);
+  });
 
   protected readonly playing = signal(!matchMedia('(prefers-reduced-motion: reduce)').matches);
   protected readonly autoplay = computed<BayCarouselConfig>(() => ({
