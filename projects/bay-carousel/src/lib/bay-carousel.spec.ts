@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, TemplateRef, signal, viewChild } from '@angular/core';
 import { vi } from 'vitest';
 
-import { BayCarouselComponent, BayCarouselSlideDirective } from './bay-carousel';
+import { BayCarouselComponent, BayCarouselSlideDirective, type BayCarouselMode } from './bay-carousel';
 
 describe('BayCarouselComponent', () => {
   let component: BayCarouselComponent;
@@ -211,20 +211,23 @@ describe('BayCarouselComponent', () => {
   imports: [BayCarouselComponent, BayCarouselSlideDirective],
   template: `
     <app-bay-carousel
-      mode="navigation"
+      [mode]="mode()"
+      [simulateTouch]="simulateTouch()"
       [loop]="loop()"
       [dir]="dir()"
       [slidesPerView]="slidesPerView()"
       [touchStartPreventDefault]="touchStartPreventDefault()"
     >
       @for (slide of slides; track slide) {
-        <ng-template bayCarouselSlide>{{ slide }}</ng-template>
+        <ng-template bayCarouselSlide><p class="content">{{ slide }}</p></ng-template>
       }
     </app-bay-carousel>
   `,
 })
 class CarouselHost {
   readonly slides = [1, 2, 3];
+  readonly mode = signal<BayCarouselMode>('navigation');
+  readonly simulateTouch = signal(false);
   readonly loop = signal(false);
   readonly dir = signal<string | undefined>(undefined);
   readonly slidesPerView = signal(1);
@@ -331,6 +334,72 @@ describe('BayCarouselComponent in a template', () => {
     } finally {
       Object.defineProperty(globalThis, 'TouchEvent', descriptor);
     }
+  });
+
+  describe('mouse drag', () => {
+    const press = (type: string, clientX: number, target: HTMLElement = container()): MouseEvent => {
+      const event = new MouseEvent(type, { bubbles: type !== 'mouseleave', cancelable: true, clientX });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    beforeEach(async () => {
+      host.simulateTouch.set(true);
+      await fixture.whenStable();
+    });
+
+    it('continues while the pointer crosses elements inside a slide', () => {
+      press('mousedown', 200);
+      press('mouseout', 190, query('.content'));
+      press('mousemove', 50);
+      press('mouseup', 50);
+
+      expect(host.carousel().currentIndex()).toBe(1);
+    });
+
+    it('ends when the pointer leaves the carousel', () => {
+      press('mousedown', 200);
+      press('mousemove', 50);
+      press('mouseleave', 50);
+
+      expect(host.carousel().isDragging()).toBe(false);
+      expect(host.carousel().currentIndex()).toBe(1);
+    });
+
+    it('stops the browser from dragging images and links instead', () => {
+      expect(press('dragstart', 200, query('.content')).defaultPrevented).toBe(true);
+    });
+
+    it('leaves native dragging alone when mouse drag is off', async () => {
+      host.simulateTouch.set(false);
+      await fixture.whenStable();
+
+      expect(press('dragstart', 200, query('.content')).defaultPrevented).toBe(false);
+    });
+  });
+
+  it('moves back when more slides fit and the current position no longer exists', async () => {
+    host.carousel().slideTo(2);
+    await fixture.whenStable();
+    host.slidesPerView.set(2);
+    await fixture.whenStable();
+
+    expect(host.carousel().currentIndex()).toBe(1);
+  });
+
+  describe('accessibility', () => {
+    it('gives the container a role that can carry its label', () => {
+      expect(container().getAttribute('role')).toBe('group');
+    });
+
+    it('renders dots as buttons and marks the current one', async () => {
+      host.mode.set('pagination');
+      await fixture.whenStable();
+      const dots = [...fixture.nativeElement.querySelectorAll('.bay-carousel-dot')] as HTMLElement[];
+
+      expect(dots.map((dot) => dot.tagName)).toEqual(['BUTTON', 'BUTTON', 'BUTTON']);
+      expect(dots.map((dot) => dot.getAttribute('aria-current'))).toEqual(['true', null, null]);
+    });
   });
 
   describe('arrows with loop', () => {

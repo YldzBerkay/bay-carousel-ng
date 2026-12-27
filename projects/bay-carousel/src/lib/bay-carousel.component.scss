@@ -152,6 +152,9 @@
 }
 
 .bay-carousel-dot {
+  appearance: none;
+  box-sizing: content-box;
+  padding: 0;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -159,6 +162,11 @@
   cursor: pointer;
   transition: all 0.3s ease;
   border: 2px solid transparent;
+
+  &:focus-visible {
+    outline: 3px solid var(--bay-carousel-primary-color);
+    outline-offset: 3px;
+  }
 
   &:hover {
     background: var(--bay-carousel-primary-color);

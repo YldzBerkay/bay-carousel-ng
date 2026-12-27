@@ -212,7 +212,7 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   private resizeObserver?: ResizeObserver;
   private windowResizeListener?: () => void;
   private dragStartTime = 0;
-  private indexFromSync?: number;
+  private unsharedIndex?: number;
   private registeredSyncGroup?: string;
 
   constructor() {
@@ -230,6 +230,14 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
     effect(() => {
       const index = this.currentIndex();
       untracked(() => this.broadcastSync(index));
+    });
+
+    // When more slides fit or some are removed, the last positions disappear.
+    effect(() => {
+      const maxIndex = this.maxIndex();
+      untracked(() => {
+        if (this.currentIndex() > maxIndex) this.setIndexWithoutSharing(maxIndex);
+      });
     });
 
     effect(() => {
@@ -311,10 +319,9 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   }
 
   private broadcastSync(index: number): void {
-    // An index that came from a peer must not go back: this carousel may have clamped it.
-    const cameFromPeer = index === this.indexFromSync;
-    this.indexFromSync = undefined;
-    if (cameFromPeer) return;
+    const isUnshared = index === this.unsharedIndex;
+    this.unsharedIndex = undefined;
+    if (isUnshared) return;
     const group = this.syncGroup();
     if (!group) return;
     const peers = BayCarouselComponent.syncGroups.get(group);
@@ -326,9 +333,14 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   }
 
   private receiveSync(index: number): void {
+    this.setIndexWithoutSharing(index);
+  }
+
+  /** Moves this carousel only. Sharing a clamped index would pull its peers back. */
+  private setIndexWithoutSharing(index: number): void {
     const previousIndex = this.currentIndex();
     this.slideTo(index);
-    if (this.currentIndex() !== previousIndex) this.indexFromSync = this.currentIndex();
+    if (this.currentIndex() !== previousIndex) this.unsharedIndex = this.currentIndex();
   }
 
   private updatePosition(): void {
@@ -469,7 +481,13 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
     }
   }
 
+  /** Images and links have their own drag, which would interrupt the swipe. */
+  onNativeDragStart(event: DragEvent): void {
+    if (this.resolvedSimulateTouch()) event.preventDefault();
+  }
+
   onContainerMouseLeave(): void {
+    this.onDragEnd();
     if (this.pauseOnHover() && this.resumeAutoplayOnLeave() && this.config().autoplay) {
       this.startAutoplay();
     }

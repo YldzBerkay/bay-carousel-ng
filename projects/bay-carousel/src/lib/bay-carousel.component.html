@@ -4,17 +4,18 @@
   [class.bay-carousel-container--mouse-drag-enabled]="isMouseDragEnabled()"
   [class.bay-carousel-container--rtl]="isRtl()"
   [attr.dir]="dir() ?? null"
+  role="group"
   [attr.aria-label]="ariaLabel()"
   [attr.aria-roledescription]="'carousel'"
   tabindex="0"
   [style.max-height]="maxHeightValue()"
   (mouseenter)="onContainerMouseEnter()"
   (mouseleave)="onContainerMouseLeave()"
+  (dragstart)="onNativeDragStart($event)"
   (keydown)="onKeydown($event)"
   (mousedown)="onDragStart($event)"
   (mousemove)="onDragMove($event)"
   (mouseup)="onDragEnd()"
-  (mouseout)="onDragEnd()"
   (touchstart)="onDragStart($event)"
   (touchmove)="onDragMove($event)"
   (touchend)="onDragEnd()"
@@ -86,12 +87,14 @@
   @if (mode() === 'pagination') {
     <div class="bay-carousel-pagination-dots">
       @for (dot of paginationDots(); track $index) {
-        <span
+        <button
+          type="button"
           class="bay-carousel-dot"
           [class.bay-carousel-dot--active]="$index === currentIndex()"
           (click)="goToSlide($index)"
           [attr.aria-label]="'Go to slide ' + ($index + 1)"
-        ></span>
+          [attr.aria-current]="$index === currentIndex() ? 'true' : null"
+        ></button>
       }
     </div>
   }
