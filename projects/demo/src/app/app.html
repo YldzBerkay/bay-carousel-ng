@@ -11,7 +11,7 @@
   <main>
     <header>
       <h1>A carousel for Angular 21</h1>
-      <p class="lede">Standalone, built on signals, and nothing to install besides the package. Here are fifteen working examples with their code.</p>
+      <p class="lede">bay-carousel-ng is a free carousel component for Angular 21. It is standalone, built on signals, and needs nothing besides the package. Here are fifteen working examples with their code.</p>
       <div class="install">
         <code>{{ install }}</code>
         <demo-copy-button [value]="install" />
@@ -249,5 +249,19 @@
       </app-bay-carousel>
       <p class="note">{{ renderedNumbers() }} of {{ numbers.length }} slides are in the page right now.</p>
     </demo-example>
+
+    <section id="questions" class="questions" aria-labelledby="questions-title">
+      <h2 id="questions-title">Questions</h2>
+      @for (item of questions; track item.question) {
+        <h3>{{ item.question }}</h3>
+        <p>{{ item.answer }}</p>
+      }
+    </section>
+
+    <footer>
+      <p>
+        Version {{ version }}, MIT license. Made by <a href="https://yberkayarda.com" rel="author">Berkay Yıldız</a>.
+      </p>
+    </footer>
   </main>
 </div>

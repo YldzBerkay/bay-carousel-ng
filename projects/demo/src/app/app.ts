@@ -20,9 +20,11 @@ import {
   type BayCarouselSwipeEvent,
 } from 'bay-carousel-ng';
 
+import library from '../../../bay-carousel/package.json';
 import { CopyButton } from './copy-button';
 import { Example } from './example';
 import { EXAMPLES, type ExampleId } from './examples';
+import { QUESTIONS } from './questions';
 import { Scene, type SceneName } from './scene';
 
 interface Place {
@@ -38,6 +40,9 @@ const PLACES: readonly Place[] = [
   { scene: 'mountain', name: 'Mountain', arabic: 'جبل' },
   { scene: 'city', name: 'City', arabic: 'مدينة' },
 ];
+
+/** False while the page is rendered at build time. */
+const matchesMedia = (query: string): boolean => typeof matchMedia === 'function' && matchMedia(query).matches;
 
 /** Every example shows the same places, each starting from a different one. */
 const placesFrom = (index: number): readonly Place[] => {
@@ -63,7 +68,12 @@ const placesFrom = (index: number): readonly Place[] => {
 export class App {
   protected readonly install = 'npm install bay-carousel-ng';
   protected readonly examples = EXAMPLES;
-  protected readonly links = (Object.keys(EXAMPLES) as ExampleId[]).map((id) => ({ id, heading: EXAMPLES[id].heading }));
+  protected readonly questions = QUESTIONS;
+  protected readonly version = library.version;
+  protected readonly links = [
+    ...(Object.keys(EXAMPLES) as ExampleId[]).map((id) => ({ id, heading: EXAMPLES[id].heading })),
+    { id: 'questions', heading: 'Questions' },
+  ];
 
   protected readonly places = Object.fromEntries(
     Object.keys(EXAMPLES).map((id, index) => [id, placesFrom(index)]),
@@ -94,14 +104,14 @@ export class App {
     { name: 'Full slides', peek: 0, align: 'start' },
   ];
   protected readonly edge = signal(this.edges[0]);
-  protected readonly perView = signal(matchMedia('(min-width: 40rem)').matches ? 4 : 3);
+  protected readonly perView = signal(matchesMedia('(max-width: 39.99rem)') ? 3 : 4);
   protected readonly longCode = computed(() => {
     const { peek, align } = this.edge();
     const edge = peek ? ` [peek]="${peek}" align="${align}"` : '';
     return EXAMPLES.long.code.replace('[slidesPerView]="4"', `[slidesPerView]="${this.perView()}"${edge}`);
   });
 
-  protected readonly playing = signal(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+  protected readonly playing = signal(!matchesMedia('(prefers-reduced-motion: reduce)'));
   protected readonly autoplay = computed<BayCarouselConfig>(() => ({
     autoplay: this.playing(),
     autoplayDelay: 2200,
