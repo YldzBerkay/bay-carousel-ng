@@ -13,7 +13,7 @@
 - Built-in SVG icons with custom icon templates
 
 [npm package](https://www.npmjs.com/package/bay-carousel-ng)
-[live demo](https://quiet-entremet-8f5a9c.netlify.app/)
+[live demo](https://yldzberkay.github.io/bay-carousel-ng/)
 
 ## Contents
 
@@ -324,6 +324,8 @@ export class ProgrammaticComponent {
 ```
 
 ## Style Customization
+
+Set the variables in the styles of the component that uses the carousel. In a global stylesheet, add a class to the selector, such as `.gallery app-bay-carousel`; without one, the defaults win.
 
 ```scss
 app-bay-carousel {

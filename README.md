@@ -2,7 +2,7 @@
 
 A carousel component for Angular 21. It is standalone, built on signals, and needs nothing beyond Angular itself.
 
-[Live demo](https://quiet-entremet-8f5a9c.netlify.app/) · [npm](https://www.npmjs.com/package/bay-carousel-ng) · [Full documentation](projects/bay-carousel/README.md)
+[Live demo](https://yldzberkay.github.io/bay-carousel-ng/) · [npm](https://www.npmjs.com/package/bay-carousel-ng) · [Full documentation](projects/bay-carousel/README.md)
 
 <p>
   <picture>
@@ -117,7 +117,7 @@ The [full documentation](projects/bay-carousel/README.md#api-reference) lists ev
 
 ## Style it
 
-Set the CSS variables on the element:
+Set the CSS variables in the styles of the component that uses the carousel:
 
 ```css
 app-bay-carousel {
@@ -126,6 +126,8 @@ app-bay-carousel {
   --bay-carousel-medium-radius: 999px;
 }
 ```
+
+In a global stylesheet, add a class to the selector, such as `.gallery app-bay-carousel`. Without one, the defaults win.
 
 Replace the arrows with your own templates by importing `BayCarouselPrevIconDirective` and `BayCarouselNextIconDirective`:
 
@@ -143,11 +145,17 @@ Replace the arrows with your own templates by importing `BayCarouselPrevIconDire
 
 ```bash
 npm install
+npm start
+```
+
+This opens the demo at `http://localhost:4200` and reloads when you change the library or the demo. Before you send a change, run the tests and the build:
+
+```bash
 npm test
 npm run build
 ```
 
-The source is in [`projects/bay-carousel`](projects/bay-carousel), and the build goes to `dist/bay-carousel`. The [release guide](projects/bay-carousel/RELEASING.md) covers publishing.
+The library is in [`projects/bay-carousel`](projects/bay-carousel) and the demo in [`projects/demo`](projects/demo). Every push to `main` publishes the demo. The [release guide](projects/bay-carousel/RELEASING.md) covers publishing.
 
 ## License
 

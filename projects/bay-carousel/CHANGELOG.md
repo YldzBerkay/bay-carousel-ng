@@ -9,6 +9,18 @@ The format follows categories:
 - Deprecated
 - Removed
 
+## 0.1.3 - 2026-12-28
+
+### Fixed
+- Mouse drag continues when the pointer crosses text, images or other elements inside a slide.
+- Mouse drag works on slides that contain images and links.
+- When more slides fit, for example after the window gets wider, the carousel no longer leaves an empty gap at the end.
+- Dots are buttons, so they can be reached and used with the keyboard. The current dot has `aria-current`.
+- The carousel has `role="group"`, so screen readers can read its label.
+
+### Migration Notes
+- Dots changed from `span` to `button`. If you style or select them by tag name, use the `bay-carousel-dot` class instead.
+
 ## 0.1.2 - 2026-12-28
 
 ### Fixed
