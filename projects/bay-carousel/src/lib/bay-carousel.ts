@@ -15,6 +15,7 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -130,6 +131,7 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   readonly slidesArray = signal<TemplateRef<unknown>[]>([]);
   readonly screenWidth = signal(this.isBrowser ? window.innerWidth : 1024);
   readonly liveAnnouncement = signal('');
+  private readonly pageDirection = signal('ltr');
 
   readonly currentSlidesPerView = computed(() => {
     const directSlidesPerView = this.slidesPerView();
@@ -185,6 +187,9 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
 
   readonly canGoNext = computed(() => this.currentIndex() < this.maxIndex());
   readonly canGoPrev = computed(() => this.currentIndex() > 0);
+  readonly isLoopEnabled = computed(() => this.loop() ?? this.config().loop ?? false);
+  readonly isNextDisabled = computed(() => !this.canGoNext() && !(this.isLoopEnabled() && this.maxIndex() > 0));
+  readonly isPrevDisabled = computed(() => !this.canGoPrev() && !(this.isLoopEnabled() && this.maxIndex() > 0));
   readonly totalSlides = computed(() => this.slidesArray().length);
   readonly totalPages = computed(() => this.maxIndex() + 1);
   readonly paginationDots = computed(() => Array(this.totalPages()).fill(0));
@@ -198,7 +203,7 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
     if (!contentH) return null;
     return typeof contentH === 'number' ? `${contentH}px` : contentH;
   });
-  readonly isRtl = computed(() => (this.dir() ?? '').toLowerCase() === 'rtl');
+  readonly isRtl = computed(() => (this.dir() || this.pageDirection()).toLowerCase() === 'rtl');
   readonly prevIconTemplate = computed(() => this.prevIcons?.first?.template ?? null);
   readonly nextIconTemplate = computed(() => this.nextIcons?.first?.template ?? null);
   readonly isMouseDragEnabled = computed(() => this.resolvedSimulateTouch());
@@ -207,7 +212,7 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   private resizeObserver?: ResizeObserver;
   private windowResizeListener?: () => void;
   private dragStartTime = 0;
-  private suppressSyncBroadcast = false;
+  private indexFromSync?: number;
   private registeredSyncGroup?: string;
 
   constructor() {
@@ -216,10 +221,15 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
       this.updatePosition();
       this.slideChange.emit(index);
       this.syncSlideChange.emit(index);
-      this.broadcastSync(index);
       if (this.announceSlideChanges()) {
         this.liveAnnouncement.set(`Slide ${index + 1} of ${this.totalSlides()}`);
       }
+    });
+
+    // Broadcast only when the index changes, not when a peer or the layout does.
+    effect(() => {
+      const index = this.currentIndex();
+      untracked(() => this.broadcastSync(index));
     });
 
     effect(() => {
@@ -257,7 +267,10 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
       });
 
       const containerEl = this.container().nativeElement;
-      if (containerEl) this.resizeObserver.observe(containerEl);
+      if (containerEl) {
+        this.resizeObserver.observe(containerEl);
+        this.pageDirection.set(getComputedStyle(containerEl).direction || 'ltr');
+      }
 
       this.windowResizeListener = () => this.updateScreenWidth();
       window.addEventListener('resize', this.windowResizeListener);
@@ -298,7 +311,10 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   }
 
   private broadcastSync(index: number): void {
-    if (this.suppressSyncBroadcast) return;
+    // An index that came from a peer must not go back: this carousel may have clamped it.
+    const cameFromPeer = index === this.indexFromSync;
+    this.indexFromSync = undefined;
+    if (cameFromPeer) return;
     const group = this.syncGroup();
     if (!group) return;
     const peers = BayCarouselComponent.syncGroups.get(group);
@@ -310,9 +326,9 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   }
 
   private receiveSync(index: number): void {
-    this.suppressSyncBroadcast = true;
+    const previousIndex = this.currentIndex();
     this.slideTo(index);
-    this.suppressSyncBroadcast = false;
+    if (this.currentIndex() !== previousIndex) this.indexFromSync = this.currentIndex();
   }
 
   private updatePosition(): void {
@@ -333,7 +349,8 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
 
     if (slidesPerViewCount === 1) slideWidth = containerWidth;
 
-    const offset = -(this.currentIndex() * (slideWidth + gap));
+    const distance = this.currentIndex() * (slideWidth + gap);
+    const offset = this.isRtl() ? distance : -distance;
     trackEl.style.transform = `translateX(${offset}px)`;
     this.previousTranslate.set(offset);
     this.currentTranslate.set(offset);
@@ -341,20 +358,18 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
 
   slideNext(speed?: number): void {
     void speed;
-    const loopEnabled = this.loop() ?? this.config().loop;
     if (this.canGoNext()) {
       this.currentIndex.update((value) => value + 1);
-    } else if (loopEnabled) {
+    } else if (this.isLoopEnabled()) {
       this.currentIndex.set(0);
     }
   }
 
   slidePrev(speed?: number): void {
     void speed;
-    const loopEnabled = this.loop() ?? this.config().loop;
     if (this.canGoPrev()) {
       this.currentIndex.update((value) => value - 1);
-    } else if (loopEnabled) {
+    } else if (this.isLoopEnabled()) {
       this.currentIndex.set(this.maxIndex());
     }
   }
@@ -376,12 +391,10 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   onDragStart(event: MouseEvent | TouchEvent): void {
     if (!this.isBrowser) return;
 
-    const isTouch = event instanceof TouchEvent;
-    const isMouse = event instanceof MouseEvent;
+    const isTouch = this.isTouchEvent(event);
 
     if (isTouch && this.allowTouchMove() === false) return;
-    if (isMouse && !this.resolvedSimulateTouch()) return;
-    if (!isTouch && !isMouse) return;
+    if (!isTouch && !this.resolvedSimulateTouch()) return;
 
     this.isDragging.set(true);
     this.startX.set(this.getPositionX(event));
@@ -393,13 +406,14 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
     const trackEl = this.track()?.nativeElement;
     if (trackEl) trackEl.style.transition = 'none';
 
-    if (isTouch && this.touchStartPreventDefault() !== false) event.preventDefault();
+    if (isTouch && this.touchStartPreventDefault()) event.preventDefault();
   }
 
   onDragMove(event: MouseEvent | TouchEvent): void {
     if (!this.isBrowser || !this.isDragging()) return;
-    if (event instanceof TouchEvent && this.allowTouchMove() === false) return;
-    if (event instanceof TouchEvent && this.touchStartPreventDefault() !== false) event.preventDefault();
+    const isTouch = this.isTouchEvent(event);
+    if (isTouch && this.allowTouchMove() === false) return;
+    if (isTouch && this.touchStartPreventDefault()) event.preventDefault();
 
     const currentX = this.getPositionX(event);
     const diff = currentX - this.startX();
@@ -422,17 +436,17 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
     const threshold = this.resolveSwipeThreshold(containerWidth);
     const elapsedMs = Math.max(1, Date.now() - this.dragStartTime);
     const velocity = Math.abs(movedBy) / elapsedMs;
-    const loopEnabled = this.loop() ?? this.config().loop;
+    const loopEnabled = this.isLoopEnabled();
     const velocityPassed = this.swipeVelocityThreshold() > 0 && velocity >= this.swipeVelocityThreshold();
     const distancePassed = Math.abs(movedBy) >= threshold;
     const shouldSwipe = distancePassed || velocityPassed;
     const swipeNextTriggered = shouldSwipe && (this.isRtl() ? movedBy > 0 : movedBy < 0);
     const swipePrevTriggered = shouldSwipe && (this.isRtl() ? movedBy < 0 : movedBy > 0);
 
-    if (swipeNextTriggered && (this.canGoNext() || !!loopEnabled)) {
+    if (swipeNextTriggered && (this.canGoNext() || loopEnabled)) {
       this.swipeGesture.emit({ distance: movedBy, velocity, direction: 'next' });
       this.slideNext();
-    } else if (swipePrevTriggered && (this.canGoPrev() || !!loopEnabled)) {
+    } else if (swipePrevTriggered && (this.canGoPrev() || loopEnabled)) {
       this.swipeGesture.emit({ distance: movedBy, velocity, direction: 'prev' });
       this.slidePrev();
     } else {
@@ -440,6 +454,13 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
     }
 
     if (this.config().autoplay) this.startAutoplay();
+  }
+
+  /** The browser took the touch over, usually to scroll the page: go back to the current slide. */
+  onDragCancel(): void {
+    if (!this.isDragging()) return;
+    this.currentTranslate.set(this.previousTranslate());
+    this.onDragEnd();
   }
 
   onContainerMouseEnter(): void {
@@ -503,7 +524,12 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   }
 
   private getPositionX(event: MouseEvent | TouchEvent): number {
-    return event instanceof MouseEvent ? event.clientX : event.touches[0].clientX;
+    return this.isTouchEvent(event) ? event.touches[0].clientX : event.clientX;
+  }
+
+  // Desktop Safari and Firefox have no TouchEvent global, so `instanceof TouchEvent` throws there.
+  private isTouchEvent(event: MouseEvent | TouchEvent): event is TouchEvent {
+    return 'touches' in event;
   }
 
   private resolveSwipeThreshold(containerWidth: number): number {

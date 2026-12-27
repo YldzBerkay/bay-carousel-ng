@@ -2,6 +2,7 @@
   #container
   class="bay-carousel-container"
   [class.bay-carousel-container--mouse-drag-enabled]="isMouseDragEnabled()"
+  [class.bay-carousel-container--rtl]="isRtl()"
   [attr.dir]="dir() ?? null"
   [attr.aria-label]="ariaLabel()"
   [attr.aria-roledescription]="'carousel'"
@@ -17,12 +18,13 @@
   (touchstart)="onDragStart($event)"
   (touchmove)="onDragMove($event)"
   (touchend)="onDragEnd()"
+  (touchcancel)="onDragCancel()"
 >
   @if (mode() === 'navigation') {
     <button
       class="bay-carousel-nav-btn bay-carousel-nav-btn--prev"
       (click)="slidePrev()"
-      [disabled]="!canGoPrev()"
+      [disabled]="isPrevDisabled()"
       [attr.aria-label]="'Previous slide'"
     >
       @if (prevIconTemplate(); as prevTpl) {
@@ -68,7 +70,7 @@
     <button
       class="bay-carousel-nav-btn bay-carousel-nav-btn--next"
       (click)="slideNext()"
-      [disabled]="!canGoNext()"
+      [disabled]="isNextDisabled()"
       [attr.aria-label]="'Next slide'"
     >
       @if (nextIconTemplate(); as nextTpl) {

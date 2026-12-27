@@ -125,11 +125,11 @@
   }
 
   &--prev {
-    left: 10px;
+    inset-inline-start: 10px;
   }
 
   &--next {
-    right: 10px;
+    inset-inline-end: 10px;
   }
 }
 
@@ -137,6 +137,10 @@
   width: 24px;
   height: 24px;
   fill: currentColor;
+}
+
+.bay-carousel-container--rtl .bay-carousel-icon {
+  transform: scaleX(-1);
 }
 
 .bay-carousel-pagination-dots {
@@ -193,11 +197,11 @@
     height: 40px;
 
     &--prev {
-      left: 5px;
+      inset-inline-start: 5px;
     }
 
     &--next {
-      right: 5px;
+      inset-inline-end: 5px;
     }
   }
 

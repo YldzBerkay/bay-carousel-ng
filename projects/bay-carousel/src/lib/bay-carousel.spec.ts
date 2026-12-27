@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { TemplateRef } from '@angular/core';
+import { Component, TemplateRef, signal, viewChild } from '@angular/core';
 import { vi } from 'vitest';
 
-import { BayCarouselComponent } from './bay-carousel';
+import { BayCarouselComponent, BayCarouselSlideDirective } from './bay-carousel';
 
 describe('BayCarouselComponent', () => {
   let component: BayCarouselComponent;
@@ -204,5 +204,226 @@ describe('BayCarouselComponent', () => {
 
     expect(component.currentIndex()).toBe(1);
     expect(preventSpy).not.toHaveBeenCalled();
+  });
+});
+
+@Component({
+  imports: [BayCarouselComponent, BayCarouselSlideDirective],
+  template: `
+    <app-bay-carousel
+      mode="navigation"
+      [loop]="loop()"
+      [dir]="dir()"
+      [slidesPerView]="slidesPerView()"
+      [touchStartPreventDefault]="touchStartPreventDefault()"
+    >
+      @for (slide of slides; track slide) {
+        <ng-template bayCarouselSlide>{{ slide }}</ng-template>
+      }
+    </app-bay-carousel>
+  `,
+})
+class CarouselHost {
+  readonly slides = [1, 2, 3];
+  readonly loop = signal(false);
+  readonly dir = signal<string | undefined>(undefined);
+  readonly slidesPerView = signal(1);
+  readonly touchStartPreventDefault = signal<boolean | undefined>(undefined);
+  readonly carousel = viewChild.required(BayCarouselComponent);
+}
+
+@Component({
+  imports: [BayCarouselComponent, BayCarouselSlideDirective],
+  template: `
+    <app-bay-carousel #main syncGroup="spec-gallery">
+      @for (slide of slides; track slide) {
+        <ng-template bayCarouselSlide>{{ slide }}</ng-template>
+      }
+    </app-bay-carousel>
+    <app-bay-carousel #thumbs syncGroup="spec-gallery" syncRole="thumbs" [slidesPerView]="thumbsPerView()">
+      @for (slide of slides; track slide) {
+        <ng-template bayCarouselSlide>{{ slide }}</ng-template>
+      }
+    </app-bay-carousel>
+  `,
+})
+class SyncHost {
+  readonly slides = [1, 2, 3, 4, 5];
+  readonly thumbsPerView = signal(3);
+  readonly main = viewChild.required<BayCarouselComponent>('main');
+  readonly thumbs = viewChild.required<BayCarouselComponent>('thumbs');
+}
+
+describe('BayCarouselComponent in a template', () => {
+  let fixture: ComponentFixture<CarouselHost>;
+  let host: CarouselHost;
+
+  const query = <T extends HTMLElement>(selector: string): T => fixture.nativeElement.querySelector(selector) as T;
+  const container = () => query<HTMLElement>('.bay-carousel-container');
+  const track = () => query<HTMLElement>('.bay-carousel-track');
+  const prevButton = () => query<HTMLButtonElement>('.bay-carousel-nav-btn--prev');
+  const nextButton = () => query<HTMLButtonElement>('.bay-carousel-nav-btn--next');
+
+  const setWidth = (width: number): void => {
+    for (const element of [container(), ...fixture.nativeElement.querySelectorAll('.bay-carousel-slide')]) {
+      Object.defineProperty(element, 'offsetWidth', { configurable: true, value: width });
+    }
+  };
+
+  const touch = (type: string, clientX: number): TouchEvent => {
+    const event = new TouchEvent(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'touches', { value: [{ clientX }] });
+    container().dispatchEvent(event);
+    return event;
+  };
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(CarouselHost);
+    host = fixture.componentInstance;
+    await fixture.whenStable();
+    setWidth(200);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    fixture.destroy();
+  });
+
+  describe('touch', () => {
+    it('leaves touch events alone by default so taps and page scrolling work', () => {
+      expect(touch('touchstart', 200).defaultPrevented).toBe(false);
+      expect(touch('touchmove', 150).defaultPrevented).toBe(false);
+    });
+
+    it('cancels touch events when touchStartPreventDefault is true', async () => {
+      host.touchStartPreventDefault.set(true);
+      await fixture.whenStable();
+
+      expect(touch('touchstart', 200).defaultPrevented).toBe(true);
+      expect(touch('touchmove', 150).defaultPrevented).toBe(true);
+    });
+
+    it('moves to the next slide after a swipe', () => {
+      touch('touchstart', 200);
+      touch('touchmove', 50);
+      touch('touchend', 50);
+
+      expect(host.carousel().currentIndex()).toBe(1);
+    });
+
+    it('returns to the current slide when the browser takes over the touch', () => {
+      touch('touchstart', 200);
+      touch('touchmove', 50);
+      touch('touchcancel', 50);
+
+      expect(host.carousel().isDragging()).toBe(false);
+      expect(host.carousel().currentIndex()).toBe(0);
+      expect(track().style.transform).toBe('translateX(0px)');
+    });
+  });
+
+  it('accepts mouse presses in browsers without a TouchEvent global', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'TouchEvent')!;
+    Reflect.deleteProperty(globalThis, 'TouchEvent');
+
+    try {
+      expect(() => host.carousel().onDragStart(new MouseEvent('mousedown', { clientX: 100 }))).not.toThrow();
+    } finally {
+      Object.defineProperty(globalThis, 'TouchEvent', descriptor);
+    }
+  });
+
+  describe('arrows with loop', () => {
+    it('keeps both arrows usable at the edges', async () => {
+      host.loop.set(true);
+      await fixture.whenStable();
+      expect(prevButton().disabled).toBe(false);
+
+      prevButton().click();
+      await fixture.whenStable();
+      expect(host.carousel().currentIndex()).toBe(2);
+      expect(nextButton().disabled).toBe(false);
+
+      nextButton().click();
+      expect(host.carousel().currentIndex()).toBe(0);
+    });
+
+    it('disables both arrows when every slide is already visible', async () => {
+      host.loop.set(true);
+      host.slidesPerView.set(3);
+      await fixture.whenStable();
+
+      expect(prevButton().disabled).toBe(true);
+      expect(nextButton().disabled).toBe(true);
+    });
+  });
+
+  describe('right-to-left', () => {
+    it('moves the track to the right when dir is rtl', async () => {
+      host.dir.set('rtl');
+      host.carousel().slideNext();
+      await fixture.whenStable();
+
+      expect(track().style.transform).toBe('translateX(200px)');
+    });
+
+    it('follows the page direction when dir is not set', async () => {
+      const original = window.getComputedStyle.bind(window);
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+        const style = original(element, pseudo);
+        Object.defineProperty(style, 'direction', { configurable: true, value: 'rtl' });
+        return style;
+      });
+      const rtlFixture = TestBed.createComponent(CarouselHost);
+      await rtlFixture.whenStable();
+
+      expect(rtlFixture.componentInstance.carousel().isRtl()).toBe(true);
+      rtlFixture.destroy();
+    });
+
+    it('lets dir override the page direction', async () => {
+      host.dir.set('ltr');
+      host.carousel().slideNext();
+      await fixture.whenStable();
+
+      expect(track().style.transform).toBe('translateX(-200px)');
+    });
+  });
+});
+
+describe('BayCarouselComponent sync group with fewer thumbnail positions', () => {
+  let fixture: ComponentFixture<SyncHost>;
+  let host: SyncHost;
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(SyncHost);
+    host = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  afterEach(() => fixture.destroy());
+
+  it('lets the main carousel reach its last slide', async () => {
+    host.main().slideTo(4);
+    await fixture.whenStable();
+
+    expect(host.main().currentIndex()).toBe(4);
+    expect(host.thumbs().currentIndex()).toBe(2);
+  });
+
+  it('keeps the main slide when the thumbnails change layout', async () => {
+    host.main().slideTo(4);
+    await fixture.whenStable();
+    host.thumbsPerView.set(4);
+    await fixture.whenStable();
+
+    expect(host.main().currentIndex()).toBe(4);
+  });
+
+  it('still moves the main carousel when the thumbnails move', async () => {
+    host.thumbs().slideNext();
+    await fixture.whenStable();
+
+    expect(host.main().currentIndex()).toBe(1);
   });
 });
