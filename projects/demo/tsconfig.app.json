@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../out-tsc/demo",
+    "types": [],
+    // Use the library source, so the demo always shows the code in this repository.
+    "paths": {
+      "bay-carousel-ng": ["../bay-carousel/src/public-api.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

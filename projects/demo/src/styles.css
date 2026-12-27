@@ -1,0 +1,88 @@
+:root {
+  color-scheme: light dark;
+  --page: #f5f8f7;
+  --surface: #ffffff;
+  --ink: #15211e;
+  --muted: #53635e;
+  --line: #d5dfdb;
+  --accent: #0f6b57;
+  --control: #15211e;
+  --control-hover: #0f6b57;
+  --dot: #b5c4be;
+  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f1614;
+    --surface: #17211e;
+    --ink: #e6eeeb;
+    --muted: #9db0aa;
+    --line: #2a3733;
+    --accent: #69c9ad;
+    --control: #1d7a64;
+    --control-hover: #25947a;
+    --dot: #46574f;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 1rem/1.6 'Geist Variable', system-ui, sans-serif;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--mono);
+  font-size: 0.875em;
+}
+
+button.action {
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+button.action:hover {
+  border-color: var(--accent);
+}
+
+button.action:active {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

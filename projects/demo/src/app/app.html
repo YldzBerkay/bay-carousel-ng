@@ -1,0 +1,213 @@
+<div class="layout">
+  <nav aria-label="Examples">
+    <p class="brand">bay-carousel-ng</p>
+    <ul>
+      @for (link of links; track link.id) {
+        <li><a [href]="'#' + link.id" [attr.aria-current]="current() === link.id ? 'true' : null">{{ link.heading }}</a></li>
+      }
+    </ul>
+  </nav>
+
+  <main>
+    <header>
+      <h1>A carousel for Angular 21</h1>
+      <p class="lede">Standalone, built on signals, and nothing to install besides the package. Here are fourteen working examples with their code.</p>
+      <div class="install">
+        <code>{{ install }}</code>
+        <demo-copy-button [value]="install" />
+      </div>
+      <p class="links">
+        <a href="https://github.com/YldzBerkay/bay-carousel-ng">GitHub</a>
+        <a href="https://www.npmjs.com/package/bay-carousel-ng">npm</a>
+        <a href="https://github.com/YldzBerkay/bay-carousel-ng/blob/main/projects/bay-carousel/README.md">Documentation</a>
+      </p>
+    </header>
+
+    <demo-example anchor="start" [heading]="examples.start.heading" [about]="examples.start.about" [code]="examples.start.code">
+      <app-bay-carousel ariaLabel="Quick start" [contentHeight]="320">
+        @for (place of places.start; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+    </demo-example>
+
+    <demo-example anchor="control" [heading]="examples.control.heading" [about]="examples.control.about" [code]="examples.control.code">
+      <app-bay-carousel #controlled mode="navigation" ariaLabel="Arrows and control from code" [contentHeight]="240" [spaceBetween]="16">
+        @for (place of places.control; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+      <div class="controls">
+        <button type="button" class="action" (click)="controlled.slidePrev()">Back</button>
+        <button type="button" class="action" (click)="controlled.slideNext()">Next</button>
+        <button type="button" class="action" (click)="controlled.slideTo(2)">Go to third</button>
+        <span>Slide {{ controlled.currentIndex() + 1 }}</span>
+      </div>
+    </demo-example>
+
+    <demo-example anchor="dots" [heading]="examples.dots.heading" [about]="examples.dots.about" [code]="examples.dots.code">
+      <app-bay-carousel mode="pagination" ariaLabel="Dots" [contentHeight]="220" [spaceBetween]="16">
+        @for (place of places.dots; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+    </demo-example>
+
+    <demo-example anchor="counter" [heading]="examples.counter.heading" [about]="examples.counter.about" [code]="examples.counter.code">
+      <app-bay-carousel mode="fraction" ariaLabel="Counter" [contentHeight]="220" [spaceBetween]="16">
+        @for (place of places.counter; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+    </demo-example>
+
+    <demo-example
+      anchor="breakpoints"
+      [heading]="examples.breakpoints.heading"
+      [about]="examples.breakpoints.about"
+      [code]="examples.breakpoints.code"
+    >
+      <app-bay-carousel mode="breakpoint" ariaLabel="Breakpoints" [config]="responsive" [contentHeight]="200">
+        @for (place of places.breakpoints; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+    </demo-example>
+
+    <demo-example anchor="autoplay" [heading]="examples.autoplay.heading" [about]="examples.autoplay.about" [code]="examples.autoplay.code">
+      <app-bay-carousel
+        mode="navigation"
+        ariaLabel="Autoplay and loop"
+        [config]="autoplay()"
+        [pauseOnHover]="true"
+        [announceSlideChanges]="!playing()"
+        [contentHeight]="220"
+      >
+        @for (place of places.autoplay; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+      <div class="controls">
+        <button type="button" class="action" (click)="playing.set(!playing())">{{ playing() ? 'Pause' : 'Play' }}</button>
+      </div>
+    </demo-example>
+
+    <demo-example anchor="drag" [heading]="examples.drag.heading" [about]="examples.drag.about" [code]="examples.drag.code">
+      <app-bay-carousel mode="navigation" ariaLabel="Mouse drag" [simulateTouch]="true" [contentHeight]="220" [spaceBetween]="16">
+        @for (place of places.drag; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+    </demo-example>
+
+    <demo-example anchor="locked" [heading]="examples.locked.heading" [about]="examples.locked.about" [code]="examples.locked.code">
+      <app-bay-carousel mode="navigation" ariaLabel="Swiping turned off" [allowTouchMove]="false" [contentHeight]="220" [spaceBetween]="16">
+        @for (place of places.locked; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+    </demo-example>
+
+    <demo-example anchor="icons" [heading]="examples.icons.heading" [about]="examples.icons.about" [code]="examples.icons.code">
+      <app-bay-carousel mode="navigation" ariaLabel="Your own arrows" [contentHeight]="220" [spaceBetween]="16">
+        <ng-template bayCarouselPrevIcon><span class="arrow">←</span></ng-template>
+        <ng-template bayCarouselNextIcon><span class="arrow">→</span></ng-template>
+        @for (place of places.icons; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+    </demo-example>
+
+    <demo-example anchor="rtl" [heading]="examples.rtl.heading" [about]="examples.rtl.about" [code]="examples.rtl.code">
+      <app-bay-carousel mode="navigation" dir="rtl" ariaLabel="Right to left" [contentHeight]="220" [spaceBetween]="16">
+        @for (place of places.rtl; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene lang="ar" [name]="place.scene" [label]="place.arabic" /></ng-template>
+        }
+      </app-bay-carousel>
+    </demo-example>
+
+    <demo-example anchor="keyboard" [heading]="examples.keyboard.heading" [about]="examples.keyboard.about" [code]="examples.keyboard.code">
+      <app-bay-carousel
+        mode="pagination"
+        ariaLabel="Places to visit"
+        [keyboardNavigation]="true"
+        [announceSlideChanges]="true"
+        [contentHeight]="220"
+        [spaceBetween]="16"
+      >
+        @for (place of places.keyboard; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+    </demo-example>
+
+    <demo-example anchor="swipe" [heading]="examples.swipe.heading" [about]="examples.swipe.about" [code]="examples.swipe.code">
+      <app-bay-carousel
+        ariaLabel="Swipe sensitivity"
+        [simulateTouch]="true"
+        [swipeThreshold]="0.15"
+        [swipeVelocityThreshold]="0.35"
+        [contentHeight]="220"
+        [spaceBetween]="16"
+        (swipeGesture)="swipe.set($event)"
+      >
+        @for (place of places.swipe; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+      <dl class="readout">
+        <div><dt>Direction</dt><dd>{{ swipe()?.direction ?? 'none yet' }}</dd></div>
+        <div><dt>Distance</dt><dd>{{ swipe() ? swipe()!.distance.toFixed(0) + ' px' : 'none yet' }}</dd></div>
+        <div><dt>Speed</dt><dd>{{ swipe() ? swipe()!.velocity.toFixed(2) + ' px/ms' : 'none yet' }}</dd></div>
+      </dl>
+    </demo-example>
+
+    <demo-example anchor="sync" [heading]="examples.sync.heading" [about]="examples.sync.about" [code]="examples.sync.code">
+      <app-bay-carousel #gallery mode="navigation" syncGroup="places" ariaLabel="Gallery" [contentHeight]="300">
+        @for (place of places.sync; track place.name) {
+          <ng-template bayCarouselSlide><demo-scene [name]="place.scene" [label]="place.name" /></ng-template>
+        }
+      </app-bay-carousel>
+      <app-bay-carousel
+        syncGroup="places"
+        syncRole="thumbs"
+        ariaLabel="Gallery thumbnails"
+        [announceSlideChanges]="false"
+        [slidesPerView]="3"
+        [spaceBetween]="8"
+        [contentHeight]="88"
+      >
+        @for (place of places.sync; track place.name) {
+          <ng-template bayCarouselSlide>
+            <button
+              type="button"
+              class="thumb"
+              [attr.aria-label]="'Show ' + place.name"
+              [attr.aria-current]="gallery.currentIndex() === $index ? 'true' : null"
+              (click)="gallery.slideTo($index)"
+            >
+              <demo-scene [name]="place.scene" />
+            </button>
+          </ng-template>
+        }
+      </app-bay-carousel>
+    </demo-example>
+
+    <demo-example anchor="long" [heading]="examples.long.heading" [about]="examples.long.about" [code]="examples.long.code">
+      <app-bay-carousel
+        mode="navigation"
+        ariaLabel="Long list"
+        [config]="longList"
+        [visibleOnly]="true"
+        [renderBuffer]="2"
+        [contentHeight]="140"
+        (slideChange)="countRenderedNumbers()"
+      >
+        @for (number of numbers; track number) {
+          <ng-template bayCarouselSlide><div class="number">{{ number }}</div></ng-template>
+        }
+      </app-bay-carousel>
+      <p class="note">{{ renderedNumbers() }} of {{ numbers.length }} slides are in the page right now.</p>
+    </demo-example>
+  </main>
+</div>
