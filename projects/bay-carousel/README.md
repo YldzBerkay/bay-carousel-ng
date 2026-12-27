@@ -2,6 +2,8 @@
 
 `bay-carousel-ng` is a standalone Angular carousel/slider library for Angular 21+ applications.
 
+- 4 transitions: `coverflow`, `cards`, `parallax`, `depth`
+- Slides that stay partly in view at the edges (`peek`, `align`)
 - 5 modes: `default`, `navigation`, `pagination`, `fraction`, `breakpoint`
 - Responsive breakpoints
 - Touch/mouse drag
@@ -20,6 +22,8 @@
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Modes](#modes)
+- [Transitions](#transitions)
+- [Slides that peek in](#slides-that-peek-in)
 - [API Reference](#api-reference)
 - [Breaking Change Policy](#breaking-change-policy)
 - [Accessibility and Keyboard](#accessibility-and-keyboard)
@@ -35,6 +39,7 @@
 - [SSR Notes](#ssr-notes)
 - [Build and Publish](#build-and-publish)
 - [Troubleshooting](#troubleshooting)
+- [Support](#support)
 
 ## Installation
 
@@ -89,12 +94,52 @@ Use `mode` input:
 <app-bay-carousel mode="pagination">...</app-bay-carousel>
 ```
 
+## Transitions
+
+```html
+<app-bay-carousel effect="coverflow" [loop]="true" [simulateTouch]="true">
+  <ng-template bayCarouselSlide>First</ng-template>
+  <ng-template bayCarouselSlide>Second</ng-template>
+  <ng-template bayCarouselSlide>Third</ng-template>
+</app-bay-carousel>
+```
+
+Choose `coverflow`, `cards`, `parallax` or `depth`. Slides follow the finger, and with `loop` they keep going in the same direction. An effect shows one slide at a time, so it ignores `slidesPerView` and `spaceBetween`.
+
+With `loop`, `coverflow` and `cards` look best with five or more slides. People who ask their device for less motion get the plain slide.
+
+CSS variables for effects:
+
+- `--bay-carousel-slide-width` width of the front slide in `coverflow` and `cards` (default: `max(56%, 14rem)`)
+- `--bay-carousel-effect-duration` length of the transition (default: `0.55s`)
+
+Only the current slide can be focused or clicked. The others are `inert`.
+
+## Slides that peek in
+
+```html
+<app-bay-carousel [slidesPerView]="4" [spaceBetween]="12" [peek]="0.5" align="center" [loop]="true">
+  @for (number of [1, 2, 3, 4, 5, 6, 7, 8]; track number) {
+    <ng-template bayCarouselSlide>{{ number }}</ng-template>
+  }
+</app-bay-carousel>
+```
+
+`peek` is the part of a slide that stays in view at the edge, from `0` to `0.9`. `slidesPerView` counts the full slides between the edges.
+
+- `align="center"` shows half a slide on both sides. With `loop`, the last slide fills the space before the first one.
+- `align="start"` begins with the first slide at the edge and half a slide after the last full one. When you move on, half of the previous slide stays in view instead.
+
+With `loop`, the row goes around without rewinding when there are at least three more slides than `slidesPerView`.
+
 ## API Reference
 
 ### Types
 
 ```ts
 type BayCarouselMode = 'navigation' | 'pagination' | 'fraction' | 'breakpoint' | 'default';
+
+type BayCarouselEffect = 'slide' | 'coverflow' | 'cards' | 'parallax' | 'depth';
 
 interface BayCarouselConfig {
   slidesPerView?: number;
@@ -130,7 +175,10 @@ interface BayCarouselSwipeEvent {
 
 - `config: BayCarouselConfig` main carousel config
 - `mode: BayCarouselMode` mode selection
+- `effect: BayCarouselEffect` transition between slides (default: `slide`)
 - `slidesPerView?: number` direct override of config
+- `peek: number` part of a slide that stays in view at the edge, from `0` to `0.9` (default: `0`)
+- `align: 'start' | 'center'` where the full slides sit when `peek` is set (default: `start`)
 - `spaceBetween?: number` direct override of config
 - `maxHeight?: number | string` max carousel height
 - `contentHeight?: number | string` fixed slide content height
@@ -419,3 +467,7 @@ npm publish --access public
   Ensure parent container has a resolved width.
 - **Programmatic API undefined**  
   Access `viewChild` after view init lifecycle.
+
+## Support
+
+The library is free, with every feature included. If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/yberkayarda).

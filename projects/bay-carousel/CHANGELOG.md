@@ -9,9 +9,19 @@ The format follows categories:
 - Deprecated
 - Removed
 
-## 0.1.3 - 2026-12-28
+## 0.2.0 - 2026-12-28
+
+### Added
+- `effect` input with four transitions: `coverflow`, `cards`, `parallax` and `depth`. Slides follow the finger while dragging, and `loop` continues in the same direction instead of rewinding.
+- `peek` and `align` inputs. Slides at the edges can stay partly in view, on both sides or after the last full slide.
+- `--bay-carousel-slide-width` and `--bay-carousel-effect-duration` CSS variables for effects.
+- `funding` link in `package.json`.
+
+### Changed
+- With an effect, the plain slide is used for people who ask their device for less motion.
 
 ### Fixed
+- The row lines up again when `slidesPerView` or `spaceBetween` changes while the carousel is in use.
 - Mouse drag continues when the pointer crosses text, images or other elements inside a slide.
 - Mouse drag works on slides that contain images and links.
 - When more slides fit, for example after the window gets wider, the carousel no longer leaves an empty gap at the end.

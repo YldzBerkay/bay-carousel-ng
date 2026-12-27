@@ -1,7 +1,7 @@
 {
   "name": "bay-carousel-ng",
-  "version": "0.1.3",
-  "description": "Angular 21 standalone carousel component with navigation, pagination and breakpoint modes.",
+  "version": "0.2.0",
+  "description": "Angular 21 standalone carousel component with coverflow, cards, parallax and depth transitions.",
   "keywords": [
     "angular",
     "carousel",
@@ -18,6 +18,10 @@
   "homepage": "https://github.com/YldzBerkay/bay-carousel-ng#readme",
   "bugs": {
     "url": "https://github.com/YldzBerkay/bay-carousel-ng/issues"
+  },
+  "funding": {
+    "type": "buymeacoffee",
+    "url": "https://buymeacoffee.com/yberkayarda"
   },
   "peerDependencies": {
     "@angular/common": "^21.2.0",
