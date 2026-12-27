@@ -3,6 +3,7 @@
   class="bay-carousel-container"
   [class.bay-carousel-container--mouse-drag-enabled]="isMouseDragEnabled()"
   [class.bay-carousel-container--rtl]="isRtl()"
+  [class.bay-carousel-container--dragging]="isDragging()"
   [attr.dir]="dir() ?? null"
   role="group"
   [attr.aria-label]="ariaLabel()"
@@ -41,6 +42,8 @@
   <div
     #track
     class="bay-carousel-track"
+    [class.bay-carousel-track--stacked]="isStacked()"
+    [attr.data-effect]="activeEffect()"
     [style.height]="maxHeightValue() || '100%'"
     [style.max-height]="maxHeightValue()"
     [style.gap]="currentSpaceBetween() + 'px'"
@@ -48,13 +51,20 @@
     @for (slide of slidesArray(); track $index; let slideIndex = $index) {
       <div
         class="bay-carousel-slide"
-        [style.flex]="'0 0 calc((100% - ' + (currentSpaceBetween() * (currentSlidesPerView() - 1)) + 'px) / ' + currentSlidesPerView() + ')'"
-        [style.width]="'calc((100% - ' + (currentSpaceBetween() * (currentSlidesPerView() - 1)) + 'px) / ' + currentSlidesPerView() + ')'"
-        [style.min-width]="'calc((100% - ' + (currentSpaceBetween() * (currentSlidesPerView() - 1)) + 'px) / ' + currentSlidesPerView() + ')'"
-        [style.max-width]="'calc((100% - ' + (currentSpaceBetween() * (currentSlidesPerView() - 1)) + 'px) / ' + currentSlidesPerView() + ')'"
+        [class]="slideStyles() ? 'bay-carousel-slide--' + slideStyles()?.[slideIndex]?.motion : ''"
+        [attr.inert]="activeEffect() && slideIndex !== currentIndex() ? '' : null"
+        [style.flex]="slideSize() && '0 0 ' + slideSize()"
+        [style.width]="slideSize()"
+        [style.min-width]="slideSize()"
+        [style.max-width]="slideSize()"
+        [style.transform]="slideStyles()?.[slideIndex]?.transform"
+        [style.opacity]="slideStyles()?.[slideIndex]?.opacity"
+        [style.z-index]="slideStyles()?.[slideIndex]?.zIndex"
+        [style.visibility]="slideStyles() && (slideStyles()?.[slideIndex]?.visible ? 'visible' : 'hidden')"
       >
         <div
           class="bay-carousel-slide-content"
+          [style.transform]="slideStyles()?.[slideIndex]?.contentTransform"
           [style.height]="contentHeightValue() || '100%'"
           [style.min-height]="contentHeightValue() || '100%'"
           [style.max-height]="contentHeightValue() || '100%'"

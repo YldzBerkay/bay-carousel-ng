@@ -13,12 +13,16 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+
+import { type BayCarouselEffect, EFFECTS, type SlideStyle } from './bay-carousel-effects';
+import { type BayCarouselAlign, type RowLayout, positionAfterDrag, rowSlideSize, rowStyle } from './bay-carousel-row';
 
 @Directive({
   selector: '[bayCarouselSlide]',
@@ -66,6 +70,12 @@ export interface BayCarouselSwiperRef {
   activeIndex: number;
 }
 
+/**
+ * How a slide gets to its new place. With loop, a slide that goes around to the other end must not
+ * cross the carousel: it `appears` there, or `jumps` while hidden. The others move, leave or return.
+ */
+type SlideMotion = 'moves' | 'appears' | 'jumps' | 'leaves' | 'returns';
+
 export interface BayCarouselSwipeEvent {
   distance: number;
   velocity: number;
@@ -94,6 +104,9 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
 
   readonly config = input<BayCarouselConfig>({});
   readonly mode = input<BayCarouselMode>('default');
+  readonly effect = input<BayCarouselEffect>('slide');
+  readonly peek = input<number>(0);
+  readonly align = input<BayCarouselAlign>('start');
 
   readonly slidesPerView = input<number>();
   readonly spaceBetween = input<number>();
@@ -132,8 +145,35 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   readonly screenWidth = signal(this.isBrowser ? window.innerWidth : 1024);
   readonly liveAnnouncement = signal('');
   private readonly pageDirection = signal('ltr');
+  private readonly prefersLessMotion = signal(false);
+  /** How far the current slide is dragged with an effect, in slides. Positive is towards the next one. */
+  private readonly dragOffset = signal(0);
+
+  /** The effect in use, or null for the plain slide. */
+  readonly activeEffect = computed(() => {
+    const effect = this.effect();
+    return effect === 'slide' || this.prefersLessMotion() ? null : effect;
+  });
+
+  /** The row in which slides peek in from the edges, or null when it is not used. */
+  readonly rowLayout = computed<RowLayout | null>(() => {
+    const peek = Math.max(0, Math.min(0.9, this.peek()));
+    if (this.activeEffect() || peek === 0) return null;
+    return { align: this.align(), peek, perView: this.currentSlidesPerView(), gap: this.currentSpaceBetween() };
+  });
+
+  /** Effects and peeking rows place each slide on its own. The ordinary row moves the whole track. */
+  readonly isStacked = computed(() => !!this.activeEffect() || !!this.rowLayout());
+
+  /** Whether loop can go around without an empty spot. A row needs a few slides outside the view for that. */
+  readonly goesAround = computed(() => {
+    const row = this.rowLayout();
+    return this.isLoopEnabled() && this.isStacked() && (!row || this.totalSlides() >= Math.ceil(row.perView) + 3);
+  });
 
   readonly currentSlidesPerView = computed(() => {
+    if (this.activeEffect()) return 1;
+
     const directSlidesPerView = this.slidesPerView();
     if (directSlidesPerView !== undefined) return directSlidesPerView;
 
@@ -157,6 +197,8 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   });
 
   readonly currentSpaceBetween = computed(() => {
+    if (this.activeEffect()) return 0;
+
     const directSpaceBetween = this.spaceBetween();
     if (directSpaceBetween !== undefined) return directSpaceBetween;
 
@@ -181,7 +223,7 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
 
   readonly maxIndex = computed(() => {
     const totalSlides = this.slidesArray().length;
-    const slidesPerViewCount = this.currentSlidesPerView();
+    const slidesPerViewCount = this.goesAround() ? 1 : this.currentSlidesPerView();
     return Math.max(0, totalSlides - slidesPerViewCount);
   });
 
@@ -207,10 +249,39 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   readonly prevIconTemplate = computed(() => this.prevIcons?.first?.template ?? null);
   readonly nextIconTemplate = computed(() => this.nextIcons?.first?.template ?? null);
   readonly isMouseDragEnabled = computed(() => this.resolvedSimulateTouch());
+  readonly slideSize = computed(() => {
+    const row = this.rowLayout();
+    if (row) return rowSlideSize(row);
+    return this.activeEffect()
+      ? null
+      : `calc((100% - ${this.currentSpaceBetween() * (this.currentSlidesPerView() - 1)}px) / ${this.currentSlidesPerView()})`;
+  });
+
+  /** The position on screen and the one before it, to notice slides that wrap around. */
+  private readonly positions = linkedSignal<number, { from: number; to: number }>({
+    source: () => this.currentIndex() + this.dragOffset(),
+    computation: (to, previous) => ({ from: previous?.value.to ?? to, to }),
+  });
+
+  readonly slideStyles = computed<(SlideStyle & { motion: SlideMotion })[] | null>(() => {
+    const effect = this.activeEffect();
+    const row = this.rowLayout();
+    if (!effect && !row) return null;
+
+    const { from, to } = this.positions();
+    const direction = this.isRtl() ? -1 : 1;
+    return this.slidesArray().map((_, index) => {
+      const offset = this.offsetFrom(to, index);
+      const previousOffset = this.offsetFrom(from, index);
+      const style = effect ? EFFECTS[effect].style(offset, direction) : rowStyle(offset, to, row!, direction);
+      return { ...style, motion: this.motionOf(offset, previousOffset, style.visible) };
+    });
+  });
 
   private autoplayInterval?: ReturnType<typeof setInterval>;
   private resizeObserver?: ResizeObserver;
   private windowResizeListener?: () => void;
+  private stopWatchingMotion?: () => void;
   private dragStartTime = 0;
   private unsharedIndex?: number;
   private registeredSyncGroup?: string;
@@ -280,6 +351,7 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
         this.pageDirection.set(getComputedStyle(containerEl).direction || 'ltr');
       }
 
+      this.watchMotionPreference();
       this.windowResizeListener = () => this.updateScreenWidth();
       window.addEventListener('resize', this.windowResizeListener);
     }
@@ -289,9 +361,34 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
     this.stopAutoplay();
     this.unregisterFromSyncGroup();
     this.resizeObserver?.disconnect();
+    this.stopWatchingMotion?.();
     if (this.isBrowser && this.windowResizeListener) {
       window.removeEventListener('resize', this.windowResizeListener);
     }
+  }
+
+  private watchMotionPreference(): void {
+    const query = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!query) return;
+    const update = () => this.prefersLessMotion.set(query.matches);
+    update();
+    query.addEventListener('change', update);
+    this.stopWatchingMotion = () => query.removeEventListener('change', update);
+  }
+
+  /** Distance of a slide from a position. When going around, the side closest to the middle of the view counts. */
+  private offsetFrom(position: number, index: number): number {
+    const offset = index - position;
+    if (!this.goesAround()) return offset;
+    const total = this.totalSlides();
+    const middle = (this.currentSlidesPerView() - 1) / 2;
+    return offset - total * Math.round((offset - middle) / total);
+  }
+
+  private motionOf(offset: number, previousOffset: number, visible: boolean): SlideMotion {
+    if (this.goesAround() && Math.abs(offset - previousOffset) > this.totalSlides() / 2) return visible ? 'appears' : 'jumps';
+    if (offset <= -1) return 'leaves';
+    return previousOffset <= -1 ? 'returns' : 'moves';
   }
 
   private updateSlidesArray(): void {
@@ -350,17 +447,22 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
     const containerEl = this.container()?.nativeElement;
     if (!containerEl) return;
 
+    if (this.isStacked()) {
+      trackEl.style.transform = '';
+      this.dragOffset.set(0);
+      this.previousTranslate.set(0);
+      this.currentTranslate.set(0);
+      return;
+    }
+
     const containerWidth = containerEl.offsetWidth || 0;
     if (containerWidth === 0) return;
 
     const slidesPerViewCount = this.currentSlidesPerView();
     const gap = this.currentSpaceBetween();
 
-    const firstSlide = trackEl.querySelector('.bay-carousel-slide') as HTMLElement | null;
-    let slideWidth = firstSlide ? firstSlide.offsetWidth : (containerWidth - gap * (slidesPerViewCount - 1)) / slidesPerViewCount;
-
-    if (slidesPerViewCount === 1) slideWidth = containerWidth;
-
+    // Calculated, not measured: the slides still have their old width when the number per view just changed.
+    const slideWidth = (containerWidth - gap * (slidesPerViewCount - 1)) / slidesPerViewCount;
     const distance = this.currentIndex() * (slideWidth + gap);
     const offset = this.isRtl() ? distance : -distance;
     trackEl.style.transform = `translateX(${offset}px)`;
@@ -432,7 +534,19 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
     this.currentTranslate.set(this.previousTranslate() + diff);
 
     const trackEl = this.track()?.nativeElement;
-    if (trackEl) trackEl.style.transform = `translateX(${this.currentTranslate()}px)`;
+    if (this.isStacked()) {
+      this.dragOffset.set(this.dragOffsetFor(this.isRtl() ? diff : -diff, trackEl));
+    } else if (trackEl) {
+      trackEl.style.transform = `translateX(${this.currentTranslate()}px)`;
+    }
+  }
+
+  private dragOffsetFor(distance: number, trackEl?: HTMLElement): number {
+    const slideWidth = trackEl?.querySelector<HTMLElement>('.bay-carousel-slide')?.offsetWidth || 1;
+    const effect = this.activeEffect();
+    if (effect) return distance / (slideWidth * EFFECTS[effect].dragDistance);
+    const index = this.currentIndex();
+    return positionAfterDrag(index, distance, slideWidth, this.rowLayout()!) - index;
   }
 
   onDragEnd(): void {
@@ -465,6 +579,7 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
       this.updatePosition();
     }
 
+    this.dragOffset.set(0);
     if (this.config().autoplay) this.startAutoplay();
   }
 
@@ -512,6 +627,10 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
 
   shouldRenderSlide(index: number): boolean {
     if (!this.visibleOnly()) return true;
+    if (this.isStacked()) {
+      const offset = this.offsetFrom(this.currentIndex(), index);
+      return offset >= -1 - this.renderBuffer() && offset <= this.currentSlidesPerView() + this.renderBuffer();
+    }
     const start = Math.max(0, this.currentIndex() - this.renderBuffer());
     const end = Math.min(this.totalSlides() - 1, this.currentIndex() + this.currentSlidesPerView() + this.renderBuffer() - 1);
     return index >= start && index <= end;

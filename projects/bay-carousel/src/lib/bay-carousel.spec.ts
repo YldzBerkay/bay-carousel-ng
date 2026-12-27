@@ -3,6 +3,7 @@ import { Component, TemplateRef, signal, viewChild } from '@angular/core';
 import { vi } from 'vitest';
 
 import { BayCarouselComponent, BayCarouselSlideDirective, type BayCarouselMode } from './bay-carousel';
+import type { BayCarouselEffect } from './bay-carousel-effects';
 
 describe('BayCarouselComponent', () => {
   let component: BayCarouselComponent;
@@ -212,6 +213,8 @@ describe('BayCarouselComponent', () => {
   template: `
     <app-bay-carousel
       [mode]="mode()"
+      [effect]="effect()"
+      [visibleOnly]="visibleOnly()"
       [simulateTouch]="simulateTouch()"
       [loop]="loop()"
       [dir]="dir()"
@@ -227,11 +230,39 @@ describe('BayCarouselComponent', () => {
 class CarouselHost {
   readonly slides = [1, 2, 3];
   readonly mode = signal<BayCarouselMode>('navigation');
+  readonly effect = signal<BayCarouselEffect>('slide');
+  readonly visibleOnly = signal(false);
   readonly simulateTouch = signal(false);
   readonly loop = signal(false);
   readonly dir = signal<string | undefined>(undefined);
   readonly slidesPerView = signal(1);
   readonly touchStartPreventDefault = signal<boolean | undefined>(undefined);
+  readonly carousel = viewChild.required(BayCarouselComponent);
+}
+
+@Component({
+  imports: [BayCarouselComponent, BayCarouselSlideDirective],
+  template: `
+    <app-bay-carousel
+      [effect]="effect()"
+      [slidesPerView]="3"
+      [spaceBetween]="10"
+      [peek]="peek()"
+      [align]="align()"
+      [loop]="loop()"
+    >
+      @for (slide of slides; track slide) {
+        <ng-template bayCarouselSlide>{{ slide }}</ng-template>
+      }
+    </app-bay-carousel>
+  `,
+})
+class RowHost {
+  readonly slides = [1, 2, 3, 4, 5, 6, 7, 8];
+  readonly effect = signal<BayCarouselEffect>('slide');
+  readonly peek = signal(0.5);
+  readonly align = signal<'start' | 'center'>('center');
+  readonly loop = signal(true);
   readonly carousel = viewChild.required(BayCarouselComponent);
 }
 
@@ -387,6 +418,118 @@ describe('BayCarouselComponent in a template', () => {
     expect(host.carousel().currentIndex()).toBe(1);
   });
 
+  describe('effects', () => {
+    const slides = () => [...fixture.nativeElement.querySelectorAll('.bay-carousel-slide')] as HTMLElement[];
+    const transforms = () => slides().map((slide) => slide.style.transform);
+
+    it('leaves slides in a row without an effect', () => {
+      expect(track().classList.contains('bay-carousel-track--stacked')).toBe(false);
+      expect(transforms()).toEqual(['', '', '']);
+    });
+
+    it('stacks the slides and moves them instead of the track', async () => {
+      host.effect.set('coverflow');
+      await fixture.whenStable();
+      const before = transforms();
+      host.carousel().slideNext();
+      await fixture.whenStable();
+
+      expect(track().classList.contains('bay-carousel-track--stacked')).toBe(true);
+      expect(track().style.transform).toBe('');
+      expect(transforms()[1]).toBe(before[0]);
+      expect(transforms()[0]).not.toBe(before[0]);
+    });
+
+    it('goes back to a row when the effect is removed', async () => {
+      host.effect.set('cards');
+      host.carousel().slideNext();
+      await fixture.whenStable();
+      host.effect.set('slide');
+      await fixture.whenStable();
+
+      expect(transforms()).toEqual(['', '', '']);
+      expect(track().style.transform).toBe('translateX(-200px)');
+    });
+
+    it('shows one slide at a time whatever slidesPerView says', async () => {
+      host.slidesPerView.set(3);
+      host.effect.set('depth');
+      await fixture.whenStable();
+      host.carousel().slideTo(2);
+
+      expect(host.carousel().currentIndex()).toBe(2);
+    });
+
+    it('lets people use only the current slide', async () => {
+      host.effect.set('cards');
+      host.carousel().slideNext();
+      await fixture.whenStable();
+
+      expect(slides().map((slide) => slide.hasAttribute('inert'))).toEqual([true, false, true]);
+    });
+
+    it('follows the finger and then settles on the next slide', async () => {
+      host.effect.set('depth');
+      await fixture.whenStable();
+      const resting = transforms();
+
+      touch('touchstart', 200);
+      touch('touchmove', 100);
+      await fixture.whenStable();
+      expect(transforms()[1]).toContain('50%');
+      expect(container().classList.contains('bay-carousel-container--dragging')).toBe(true);
+
+      touch('touchend', 100);
+      await fixture.whenStable();
+      expect(transforms()[1]).toBe(resting[0]);
+      expect(container().classList.contains('bay-carousel-container--dragging')).toBe(false);
+    });
+
+    it('puts the last slide before the first one when loop is on', async () => {
+      host.effect.set('coverflow');
+      host.loop.set(true);
+      await fixture.whenStable();
+      const [current, next, last] = slides();
+
+      expect(last.style.visibility).toBe('visible');
+      expect(last.style.transform).not.toBe(next.style.transform);
+      expect(Number(current.style.zIndex)).toBeGreaterThan(Number(last.style.zIndex));
+    });
+
+    it('renders looped neighbours with visibleOnly', async () => {
+      host.effect.set('coverflow');
+      host.loop.set(true);
+      host.visibleOnly.set(true);
+      await fixture.whenStable();
+
+      expect(slides()[2].textContent?.trim()).toBe('3');
+    });
+
+    it('uses the plain slide for people who ask for less motion', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('prefers-reduced-motion'),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+      const calmFixture = TestBed.createComponent(CarouselHost);
+      calmFixture.componentInstance.effect.set('coverflow');
+      await calmFixture.whenStable();
+
+      expect(calmFixture.nativeElement.querySelector('.bay-carousel-track--stacked')).toBeNull();
+      calmFixture.destroy();
+      vi.unstubAllGlobals();
+    });
+  });
+
+  it('lines up again when the number of slides per view changes', async () => {
+    host.carousel().slideNext();
+    await fixture.whenStable();
+    host.slidesPerView.set(2);
+    await fixture.whenStable();
+
+    expect(track().style.transform).toBe('translateX(-100px)');
+  });
+
   describe('accessibility', () => {
     it('gives the container a role that can carry its label', () => {
       expect(container().getAttribute('role')).toBe('group');
@@ -457,6 +600,69 @@ describe('BayCarouselComponent in a template', () => {
 
       expect(track().style.transform).toBe('translateX(-200px)');
     });
+  });
+});
+
+describe('BayCarouselComponent with peeking slides', () => {
+  let fixture: ComponentFixture<RowHost>;
+  let host: RowHost;
+
+  const slides = () => [...fixture.nativeElement.querySelectorAll('.bay-carousel-slide')] as HTMLElement[];
+  const inView = () => slides().flatMap((slide, index) => (slide.style.visibility === 'visible' ? [index + 1] : []));
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(RowHost);
+    host = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  afterEach(() => fixture.destroy());
+
+  it('shows half of the last slide before the first one when centered with loop', () => {
+    expect(inView()).toEqual([1, 2, 3, 4, 8]);
+  });
+
+  it('starts with the first slide at the edge when aligned to the start', async () => {
+    host.align.set('start');
+    await fixture.whenStable();
+    expect(inView()).toEqual([1, 2, 3, 4]);
+
+    host.carousel().slideNext();
+    await fixture.whenStable();
+    expect(inView()).toEqual([1, 2, 3, 4]);
+    expect(slides()[0].style.transform).toBe('translateX(calc(-50% + 0px))');
+  });
+
+  it('goes around every slide with loop, and stops at the last full view without it', async () => {
+    host.carousel().slideTo(99);
+    expect(host.carousel().currentIndex()).toBe(7);
+
+    host.loop.set(false);
+    await fixture.whenStable();
+    expect(host.carousel().currentIndex()).toBe(5);
+  });
+
+  it('keeps every visible slide usable', () => {
+    expect(slides().some((slide) => slide.hasAttribute('inert'))).toBe(false);
+  });
+
+  it('uses the ordinary row without peek', async () => {
+    host.peek.set(0);
+    host.align.set('start');
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.bay-carousel-track--stacked')).toBeNull();
+  });
+
+  it('takes a card from the back of the deck without flying it across', async () => {
+    host.effect.set('cards');
+    await fixture.whenStable();
+    host.carousel().slidePrev();
+    await fixture.whenStable();
+    const moving = slides().filter((slide) => slide.classList.contains('bay-carousel-slide--jumps'));
+
+    expect(moving.length).toBeGreaterThan(0);
+    expect(moving.every((slide) => slide.style.visibility === 'hidden')).toBe(true);
   });
 });
 
