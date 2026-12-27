@@ -1,6 +1,6 @@
 # bay-carousel-ng
 
-A carousel component for Angular 21. It is standalone, built on signals, and needs nothing beyond Angular itself.
+bay-carousel-ng is a free carousel (slider) component for Angular 21. It is standalone, built on signals, and needs nothing beyond Angular itself.
 
 [Live demo](https://yldzberkay.github.io/bay-carousel-ng/) · [npm](https://www.npmjs.com/package/bay-carousel-ng) · [Full documentation](projects/bay-carousel/README.md)
 
@@ -19,6 +19,7 @@ A carousel component for Angular 21. It is standalone, built on signals, and nee
 - Arrow keys, Home and End, with slide changes announced to screen readers
 - Right-to-left layouts
 - Autoplay that can pause on hover, and looping
+- Server-side rendering
 - Two carousels kept in sync, such as a gallery and its thumbnails
 - Rendering only the slides near the viewport, for long lists
 
@@ -208,4 +209,4 @@ The library is free, with every feature included. If it saves you time, you can 
 
 ## License
 
-MIT
+[MIT](LICENSE)

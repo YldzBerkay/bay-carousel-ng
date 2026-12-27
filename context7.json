@@ -1,0 +1,16 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "bay-carousel-ng",
+  "description": "Free carousel (slider) component for Angular 21. Standalone and built on signals, with coverflow, cards, parallax and depth transitions, touch, keyboard, loop, autoplay and breakpoints.",
+  "excludeFolders": ["dist", "node_modules", "projects/demo"],
+  "excludeFiles": ["RELEASING.md", "CHANGELOG.md"],
+  "rules": [
+    "Use Angular 21.2 or a later 21.x release.",
+    "Import BayCarouselComponent and BayCarouselSlideDirective from bay-carousel-ng in the component. There is no NgModule and no stylesheet to import.",
+    "Put each slide in <ng-template bayCarouselSlide> directly inside <app-bay-carousel>, also with @for.",
+    "Arrows need mode=\"navigation\" and dots need mode=\"pagination\".",
+    "Put a config object with breakpoints in the component class, because Angular templates do not accept number keys.",
+    "An effect other than slide shows one slide at a time and ignores slidesPerView and spaceBetween.",
+    "Give the slide element width: 100%, because slides center their content."
+  ]
+}

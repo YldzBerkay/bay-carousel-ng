@@ -9,6 +9,15 @@ The format follows categories:
 - Deprecated
 - Removed
 
+## 0.2.1 - 2026-12-28
+
+### Added
+- Descriptions of every input and output in the type definitions, for editors and coding assistants.
+- `LICENSE` file.
+
+### Fixed
+- Autoplay no longer starts a timer on the server during server-side rendering.
+
 ## 0.2.0 - 2026-12-28
 
 ### Added

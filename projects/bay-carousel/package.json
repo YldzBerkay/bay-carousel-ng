@@ -1,21 +1,35 @@
 {
   "name": "bay-carousel-ng",
-  "version": "0.2.0",
-  "description": "Angular 21 standalone carousel component with coverflow, cards, parallax and depth transitions.",
+  "version": "0.2.1",
+  "description": "Free carousel (slider) component for Angular 21. Standalone, built on signals, with coverflow, cards, parallax and depth transitions, touch, loop, autoplay and SSR.",
   "keywords": [
     "angular",
+    "angular-carousel",
+    "angular-slider",
+    "angular-component",
     "carousel",
     "slider",
+    "slideshow",
+    "image-gallery",
+    "coverflow",
+    "parallax",
+    "swipe",
+    "touch",
+    "signals",
     "standalone",
-    "bay-carousel-ng"
+    "ssr",
+    "accessibility"
   ],
-  "author": "Berkay",
+  "author": {
+    "name": "Berkay Yıldız",
+    "url": "https://yberkayarda.com"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/YldzBerkay/bay-carousel-ng.git"
   },
-  "homepage": "https://github.com/YldzBerkay/bay-carousel-ng#readme",
+  "homepage": "https://yldzberkay.github.io/bay-carousel-ng/",
   "bugs": {
     "url": "https://github.com/YldzBerkay/bay-carousel-ng/issues"
   },

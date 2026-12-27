@@ -1,6 +1,6 @@
 # bay-carousel-ng
 
-`bay-carousel-ng` is a standalone Angular carousel/slider library for Angular 21+ applications.
+`bay-carousel-ng` is a free carousel (slider) component for Angular 21. It is standalone, built on signals, and needs nothing beyond Angular itself.
 
 - 4 transitions: `coverflow`, `cards`, `parallax`, `depth`
 - Slides that stay partly in view at the edges (`peek`, `align`)
@@ -48,8 +48,8 @@ npm i bay-carousel-ng
 ```
 
 Peer dependencies:
-- `@angular/core` (v21+)
-- `@angular/common` (v21+)
+- `@angular/core` 21.2 or a later 21.x release
+- `@angular/common` 21.2 or a later 21.x release
 
 ## Quick Start
 
@@ -424,8 +424,9 @@ For each release:
 
 ## SSR Notes
 
-- Uses browser guards (`isPlatformBrowser`) for window-dependent logic.
-- `ResizeObserver` and window listeners are browser-only.
+- Slides are part of the HTML that the server sends, also with effects.
+- Autoplay, `ResizeObserver` and window listeners start only in the browser.
+- Works with hydration. The [demo](https://yldzberkay.github.io/bay-carousel-ng/) is rendered at build time.
 
 ## Build and Publish
 
