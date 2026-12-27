@@ -1,59 +1,156 @@
-# BayCarousel
+# bay-carousel-ng
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.4.
+A carousel component for Angular 21. It is standalone, built on signals, and needs nothing beyond Angular itself.
 
-## Development server
+[Live demo](https://quiet-entremet-8f5a9c.netlify.app/) · [npm](https://www.npmjs.com/package/bay-carousel-ng) · [Full documentation](projects/bay-carousel/README.md)
 
-To start a local development server, run:
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/YldzBerkay/bay-carousel-ng/main/.github/assets/carousel-dark.gif">
+    <img alt="Three slides in view. The arrow moves the carousel one slide at a time, then it returns to the start." src="https://raw.githubusercontent.com/YldzBerkay/bay-carousel-ng/main/.github/assets/carousel-light.gif" width="800">
+  </picture>
+</p>
 
-```bash
-ng serve
-```
+- Slides per view and spacing that change at your breakpoints
+- Arrows, dots or a slide counter, with your own icons if you want them
+- Touch swipe, and optional mouse drag
+- Arrow keys, Home and End, with slide changes announced to screen readers
+- Autoplay that can pause on hover
+- Rendering only the slides near the viewport, for long lists
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Install
 
 ```bash
-ng generate --help
+npm install bay-carousel-ng
 ```
 
-## Building
+Requires Angular 21.2 or a later 21.x release.
 
-To build the project run:
+## Quick start
+
+```ts
+import { Component } from '@angular/core';
+import {
+  BayCarouselComponent,
+  BayCarouselSlideDirective,
+  type BayCarouselConfig,
+} from 'bay-carousel-ng';
+
+@Component({
+  selector: 'app-gallery',
+  imports: [BayCarouselComponent, BayCarouselSlideDirective],
+  template: `
+    <app-bay-carousel
+      mode="navigation"
+      ariaLabel="Featured projects"
+      [config]="config"
+      [touchStartPreventDefault]="false"
+    >
+      @for (project of projects; track project) {
+        <ng-template bayCarouselSlide>
+          <article>{{ project }}</article>
+        </ng-template>
+      }
+    </app-bay-carousel>
+  `,
+  styles: `
+    article { width: 100%; }
+  `,
+})
+export class GalleryComponent {
+  readonly projects = ['One', 'Two', 'Three', 'Four', 'Five'];
+
+  readonly config: BayCarouselConfig = {
+    slidesPerView: 1,
+    spaceBetween: 16,
+    breakpoints: {
+      768: { slidesPerView: 2 },
+      1200: { slidesPerView: 3, spaceBetween: 24 },
+    },
+  };
+}
+```
+
+Two details worth keeping:
+
+- `[touchStartPreventDefault]="false"` lets people tap the arrows and scroll the page when their finger starts on the carousel.
+- Slides center their content, so give your slide element a width.
+
+Breakpoints are minimum window widths in pixels. The widest one that matches wins.
+
+## Options
+
+`mode` picks the controls:
+
+| Mode | Shows |
+| --- | --- |
+| `default` | Slides only |
+| `navigation` | Previous and next arrows |
+| `pagination` | Clickable dots |
+| `fraction` | A counter such as `2 / 5` |
+| `breakpoint` | Current slides per view and window width, for debugging |
+
+The inputs you are most likely to need:
+
+| Input | Default | What it does |
+| --- | --- | --- |
+| `config` | `{}` | Slides per view, spacing, breakpoints, autoplay and loop in one object |
+| `simulateTouch` | `false` | Lets a mouse drag the slides |
+| `swipeThreshold` | `0.15` | Distance that counts as a swipe: a share of the width up to `1`, pixels above it |
+| `pauseOnHover` | `false` | Pauses autoplay while the pointer is over the carousel |
+| `keyboardNavigation` | `true` | Arrow keys, Home and End |
+| `visibleOnly` | `false` | Renders only the visible slides plus `renderBuffer` on each side |
+
+The [full documentation](projects/bay-carousel/README.md#api-reference) lists every input, output and type.
+
+## Control it from code
+
+```html
+<app-bay-carousel #carousel (slideChange)="current = $event">
+  <ng-template bayCarouselSlide>First</ng-template>
+  <ng-template bayCarouselSlide>Second</ng-template>
+  <ng-template bayCarouselSlide>Third</ng-template>
+</app-bay-carousel>
+
+<button (click)="carousel.slidePrev()">Back</button>
+<button (click)="carousel.slideNext()">Next</button>
+<button (click)="carousel.slideTo(2)">Go to third</button>
+```
+
+## Style it
+
+Set the CSS variables on the element:
+
+```css
+app-bay-carousel {
+  --bay-carousel-primary-color: #0f766e;
+  --bay-carousel-primary-color-hover: #115e59;
+  --bay-carousel-medium-radius: 999px;
+}
+```
+
+Replace the arrows with your own templates by importing `BayCarouselPrevIconDirective` and `BayCarouselNextIconDirective`:
+
+```html
+<app-bay-carousel mode="navigation">
+  <ng-template bayCarouselPrevIcon>←</ng-template>
+  <ng-template bayCarouselNextIcon>→</ng-template>
+
+  <ng-template bayCarouselSlide>First</ng-template>
+  <ng-template bayCarouselSlide>Second</ng-template>
+</app-bay-carousel>
+```
+
+## Work on the library
 
 ```bash
-ng build
+npm install
+npm test
+npm run build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+The source is in [`projects/bay-carousel`](projects/bay-carousel), and the build goes to `dist/bay-carousel`. The [release guide](projects/bay-carousel/RELEASING.md) covers publishing.
 
-## Running unit tests
+## License
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+MIT
