@@ -102,38 +102,69 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
   readonly track = viewChild.required<ElementRef<HTMLDivElement>>('track');
   readonly container = viewChild.required<ElementRef<HTMLDivElement>>('container');
 
+  /** Slides per view, spacing, breakpoints, autoplay and loop in one object. */
   readonly config = input<BayCarouselConfig>({});
+  /** Which controls to show: arrows, dots, a counter, or none. */
   readonly mode = input<BayCarouselMode>('default');
+  /** Transition between slides. Effects show one slide at a time. */
   readonly effect = input<BayCarouselEffect>('slide');
+  /** Part of a slide that stays in view at the edge, from 0 to 0.9. */
   readonly peek = input<number>(0);
+  /** Where the full slides sit when `peek` is set. */
   readonly align = input<BayCarouselAlign>('start');
 
+  /** Number of full slides in view. Overrides `config`. */
   readonly slidesPerView = input<number>();
+  /** Space between slides in pixels. Overrides `config`. */
   readonly spaceBetween = input<number>();
+  /** Largest height of the carousel, in pixels or as a CSS length. */
   readonly maxHeight = input<number | string>();
+  /** Height of the slides, in pixels or as a CSS length. */
   readonly contentHeight = input<number | string>();
+  /** Pauses autoplay while the pointer is over the carousel. */
   readonly pauseOnHover = input<boolean>(false);
+  /** Pauses autoplay while a slide is dragged. */
   readonly pauseOnInteraction = input<boolean>(true);
+  /** Resumes autoplay when the pointer leaves, after `pauseOnHover` paused it. */
   readonly resumeAutoplayOnLeave = input<boolean>(true);
+  /** Moves the slides with the arrow keys, Home and End. */
   readonly keyboardNavigation = input<boolean>(true);
+  /** Name of the carousel for screen readers. */
   readonly ariaLabel = input<string>('Carousel');
+  /** Announces each slide change to screen readers. */
   readonly announceSlideChanges = input<boolean>(true);
+  /** Distance that counts as a swipe: a share of the width up to 1, pixels above it. */
   readonly swipeThreshold = input<number>(0.15);
+  /** Speed in pixels per millisecond that counts as a swipe at any distance. 0 turns it off. */
   readonly swipeVelocityThreshold = input<number>(0);
+  /** Carousels with the same group name move together. */
   readonly syncGroup = input<string>();
+  /** Describes the part of this carousel in its group. Both roles behave the same. */
   readonly syncRole = input<'main' | 'thumbs'>('main');
+  /** Renders only the slides in view and the ones close to them, for long lists. */
   readonly visibleOnly = input<boolean>(false);
+  /** Number of extra slides to render on each side with `visibleOnly`. */
   readonly renderBuffer = input<number>(1);
+  /** Lets a mouse drag the slides. Overrides `config`. */
   readonly simulateTouch = input<boolean>();
+  /** Continues with the first slide after the last one, and the other way around. Overrides `config`. */
   readonly loop = input<boolean>();
+  /** Not used. Kept for compatibility. */
   readonly pagination = input<unknown>();
+  /** Set to false to turn off swiping. */
   readonly allowTouchMove = input<boolean>();
+  /** Cancels touch events on the carousel. Taps and page scrolling stop working on it. */
   readonly touchStartPreventDefault = input<boolean>();
+  /** Text direction, `ltr` or `rtl`. Follows the page when it is not set. */
   readonly dir = input<string>();
 
+  /** Index of the current slide, whenever it changes. */
   readonly slideChange = output<number>();
+  /** Object to control the carousel from code, once it is ready. */
   readonly swiper = output<BayCarouselSwiperRef>();
+  /** Index of the current slide, for use with `syncGroup`. */
   readonly syncSlideChange = output<number>();
+  /** Distance, speed and direction of each swipe that changed the slide. */
   readonly swipeGesture = output<BayCarouselSwipeEvent>();
 
   readonly currentIndex = signal(0);
@@ -679,6 +710,7 @@ export class BayCarouselComponent implements AfterContentInit, OnDestroy {
 
   private startAutoplay(): void {
     this.stopAutoplay();
+    if (!this.isBrowser) return;
     const delay = this.config().autoplayDelay || 3000;
     this.autoplayInterval = setInterval(() => this.slideNext(), delay);
   }

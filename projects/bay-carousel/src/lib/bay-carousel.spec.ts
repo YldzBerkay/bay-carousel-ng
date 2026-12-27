@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, TemplateRef, signal, viewChild } from '@angular/core';
+import { Component, PLATFORM_ID, TemplateRef, signal, viewChild } from '@angular/core';
 import { vi } from 'vitest';
 
 import { BayCarouselComponent, BayCarouselSlideDirective, type BayCarouselMode } from './bay-carousel';
@@ -700,5 +700,19 @@ describe('BayCarouselComponent sync group with fewer thumbnail positions', () =>
     await fixture.whenStable();
 
     expect(host.main().currentIndex()).toBe(1);
+  });
+});
+
+describe('BayCarouselComponent on a server', () => {
+  it('does not start autoplay, because the timer would outlive the request', async () => {
+    const setInterval = vi.spyOn(globalThis, 'setInterval');
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: 'server' }] });
+    const fixture = TestBed.createComponent(BayCarouselComponent);
+    fixture.componentRef.setInput('config', { autoplay: true, autoplayDelay: 1234 });
+    await fixture.whenStable();
+
+    expect(setInterval).not.toHaveBeenCalledWith(expect.anything(), 1234);
+    fixture.destroy();
+    vi.restoreAllMocks();
   });
 });
