@@ -15,7 +15,9 @@ A carousel component for Angular 21. It is standalone, built on signals, and nee
 - Arrows, dots or a slide counter, with your own icons if you want them
 - Touch swipe, and optional mouse drag
 - Arrow keys, Home and End, with slide changes announced to screen readers
-- Autoplay that can pause on hover
+- Right-to-left layouts
+- Autoplay that can pause on hover, and looping
+- Two carousels kept in sync, such as a gallery and its thumbnails
 - Rendering only the slides near the viewport, for long lists
 
 ## Install
@@ -24,7 +26,7 @@ A carousel component for Angular 21. It is standalone, built on signals, and nee
 npm install bay-carousel-ng
 ```
 
-Requires Angular 21.2 or a later 21.x release.
+Requires Angular 21.2 or a later 21.x release. Use version 0.1.2 or later: before that, the arrows did not respond to taps on touch screens.
 
 ## Quick start
 
@@ -44,7 +46,6 @@ import {
       mode="navigation"
       ariaLabel="Featured projects"
       [config]="config"
-      [touchStartPreventDefault]="false"
     >
       @for (project of projects; track project) {
         <ng-template bayCarouselSlide>
@@ -71,10 +72,7 @@ export class GalleryComponent {
 }
 ```
 
-Two details worth keeping:
-
-- `[touchStartPreventDefault]="false"` lets people tap the arrows and scroll the page when their finger starts on the carousel.
-- Slides center their content, so give your slide element a width.
+Slides center their content, so give your slide element a width.
 
 Breakpoints are minimum window widths in pixels. The widest one that matches wins.
 

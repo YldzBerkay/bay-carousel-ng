@@ -135,10 +135,10 @@ interface BayCarouselSwipeEvent {
 - `maxHeight?: number | string` max carousel height
 - `contentHeight?: number | string` fixed slide content height
 - `simulateTouch?: boolean` enable mouse drag simulation (default: `false`)
-- `loop?: boolean` loop behavior on edges
+- `loop?: boolean` wrap around at the edges, for arrows, keyboard, swipe and autoplay
 - `allowTouchMove?: boolean` disable touch drag if false
-- `touchStartPreventDefault?: boolean` touch preventDefault control
-- `dir?: string` `ltr` / `rtl`
+- `touchStartPreventDefault?: boolean` cancel touch events on the carousel (default: `false`). When `true`, taps on arrows, dots and links inside slides stop working on touch screens, and the page cannot be scrolled from the carousel
+- `dir?: string` `ltr` / `rtl` (default: the direction of the page)
 
 Autoplay and interaction:
 - `pauseOnHover?: boolean`
@@ -266,6 +266,8 @@ Use this checklist before release:
   ...
 </app-bay-carousel>
 ```
+
+A carousel that shows several slides at once has fewer positions, so it stops at its last one while the other carousel moves on.
 
 ## Performance Mode
 

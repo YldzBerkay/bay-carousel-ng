@@ -9,7 +9,23 @@ The format follows categories:
 - Deprecated
 - Removed
 
-## [Unreleased]
+## 0.1.2 - 2026-12-28
+
+### Fixed
+- Arrows, dots and links inside slides respond to taps on touch screens, and the page scrolls when the finger starts on the carousel. Touch events are no longer cancelled by default.
+- A swipe that the browser interrupts, usually to scroll the page, returns to the current slide.
+- Mouse presses no longer throw `TouchEvent is not defined` in desktop Safari and Firefox, so `simulateTouch` works there.
+- With `loop` on, the arrows stay enabled at the first and last slide and wrap around.
+- In a `syncGroup`, a carousel with fewer positions no longer pulls the others back from their last slides.
+- Right-to-left layouts move in the right direction, and the arrows swap sides.
+
+### Changed
+- When `dir` is not set, the carousel follows the direction of the page.
+
+### Migration Notes
+- To keep the old touch behavior, set `[touchStartPreventDefault]="true"`.
+
+## 0.1.0 - 2026-03-27
 
 ### Added
 - Extended unit tests for loop, breakpoint resolution, sync group behavior, swipe threshold, and keyboard controls.
